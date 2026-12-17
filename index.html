@@ -33,7 +33,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 header h1{margin:0;font-size:26px;color:var(--gold);text-shadow:0 2px 0 #8a5a00}
 .lv{background:var(--gold);color:#3a2500;border-radius:999px;padding:4px 14px;font-weight:800;font-size:15px}
 .stats{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:rgba(0,0,0,.25);border-radius:16px;padding:10px 14px}
-.bar{height:14px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar{position:relative;height:14px;border-radius:999px;background:rgba(255,255,255,.12)}
+.bar s{position:absolute;top:-3px;transform:translateX(-50%);text-decoration:none;font-size:18px;line-height:1;color:rgba(255,255,255,.35);transition:color .3s}
+.bar s.on{color:#fff6c8;text-shadow:0 0 6px var(--gold)}
+.sc.sm{margin:6px 0 0;font-size:13px;opacity:.75}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd76a,var(--gold));border-radius:999px;transition:width .3s}
 .sc{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px;opacity:.9}
 .mv{text-align:center;background:var(--red);border-radius:14px;padding:4px 12px;min-width:66px}
@@ -43,17 +46,17 @@ header h1{margin:0;font-size:26px;color:var(--gold);text-shadow:0 2px 0 #8a5a00}
 <div id="app">
 <header><h1>Падыша таштары</h1><span class="lv" id="lv">Деңгээл 1</span></header>
 <div class="stats">
- <div><div class="sc"><span>Упай: <b id="score">0</b></span><span>Максат: <b id="target">0</b></span></div><div class="bar"><i id="prog"></i></div></div>
+ <div><div class="sc"><span>Упай: <b id="score">0</b></span><span>Рекорд: <b id="best">0</b></span></div><div class="bar"><i id="prog"></i><s style="left:33.3%">★</s><s style="left:66.6%">★</s><s style="left:calc(100% - 9px)">★</s></div><div class="sc sm"><span id="mapn">Карта</span><span>Өтүү: <b id="target">0</b></span></div></div>
  <div class="mv"><b id="moves">0</b><span>жүрүш</span></div>
 </div>
 <style>
 #wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:18px;padding-top:6px}
-#board{position:relative;width:min(100%,calc(100vh - 260px));aspect-ratio:1;background:var(--bg2);border:4px solid var(--gold);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.45);touch-action:none;overflow:hidden}
+#board.fade .tile{opacity:.15}
+#board{position:relative;width:min(100%,calc(100vh - 280px));aspect-ratio:1;touch-action:none;overflow:hidden}
 #cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr)}
-#cells div:nth-child(odd){background:rgba(255,255,255,.05)}
-#cells div:nth-child(16n+9),#cells div:nth-child(16n+11),#cells div:nth-child(16n+13),#cells div:nth-child(16n+15){background:transparent}
-#cells div:nth-child(16n+10),#cells div:nth-child(16n+12),#cells div:nth-child(16n+14),#cells div:nth-child(16n+16){background:rgba(255,255,255,.05)}
-.tile{position:absolute;left:0;top:0;width:12.5%;height:12.5%;display:grid;place-items:center;transition:transform .22s cubic-bezier(.3,1.3,.6,1)}
+#cells div.c{background:#1a2668;box-shadow:inset 0 0 0 1px rgba(246,196,69,.22)}
+#cells div.c.d{background:#22317f}
+.tile{transition:transform .22s cubic-bezier(.3,1.3,.6,1),opacity .2s;position:absolute;left:0;top:0;width:12.5%;height:12.5%;display:grid;place-items:center}
 .tile svg{width:84%;height:84%;display:block;filter:drop-shadow(0 2px 1px rgba(0,0,0,.35));transition:transform .18s,opacity .18s}
 .tile.nt{transition:none}
 .tile.sel svg{transform:scale(1.18)}
@@ -88,7 +91,7 @@ header h1{margin:0;font-size:26px;color:var(--gold);text-shadow:0 2px 0 #8a5a00}
 
 <script>
 {
-const N=8;
+const N=8,MOVES=15;
 const GEMS=[
  ['#ff4d5e','#b0122a','<circle cx="50" cy="50" r="42"/>'],
  ['#4fa8ff','#1250b0','<polygon points="50,5 95,50 50,95 5,50"/>'],
@@ -98,54 +101,76 @@ const GEMS=[
  ['#ff9f43','#b85a00','<polygon points="50,4 90,27 90,73 50,96 10,73 10,27"/>']
 ];
 const svg=t=>{const[g,d,s]=GEMS[t];return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g${t}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g}"/><stop offset="1" stop-color="${d}"/></linearGradient></defs><g fill="url(#g${t})" stroke="${d}" stroke-width="3">${s}</g><ellipse cx="38" cy="30" rx="16" ry="9" fill="#fff" opacity=".45"/></svg>`};
-
+const MAPS=[
+ ['Төрт бурчтук',['########','########','########','########','########','########','########','########']],
+ ['Алмаз',['..####..','.######.','########','########','########','########','.######.','..####..']],
+ ['Таажы',['#..##..#','##.##.##','########','########','########','########','.######.','.######.']],
+ ['Жүрөк',['.##..##.','########','########','########','########','.######.','..####..','...##...']],
+ ['Крест',['..####..','..####..','########','########','########','########','..####..','..####..']],
+ ['Шакек',['########','########','########','###..###','###..###','########','########','########']],
+ ['Сепил',['#.#..#.#','########','########','###..###','########','########','########','########']],
+ ['Кум саат',['########','.######.','..####..','..####..','..####..','..####..','.######.','########']],
+ ['Көпүрө',['########','########','##....##','##....##','########','########','########','########']],
+ ['Пирамида',['...##...','..####..','.######.','########','########','########','########','########']]
+];
 const $=id=>document.getElementById(id);
 const board=$('board');
-$('cells').innerHTML='<div></div>'.repeat(64);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let grid=[],busy=false,sel=null,level=1,score=0,moves=0,target=0,K=4,idle=null;
+let grid=[],mask=[],busy=false,sel=null,level=1,score=0,moves=0,target=0,K=4,idle=null,best=0;
 
-function load(){try{level=+localStorage.getItem('pt_level')||1}catch(e){}}
-function save(){try{localStorage.setItem('pt_level',level)}catch(e){}}
-function cfg(l){return{K:l<=5?4:l<=20?5:6,target:300+l*80,moves:15}}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function cfg(l){return l<=16?{K:4,target:Math.min(400+l*15,640)}:{K:5,target:Math.min(380+(l-17)*5,480)}}
+const ok=(r,c)=>r>=0&&r<N&&c>=0&&c<N&&mask[r][c];
 
 function place(t,r,c){t.r=r;t.c=c;t.el.style.transform=`translate(${c*100}%,${r*100}%)`}
 function mk(type,r,c,fromRow){
  const el=document.createElement('div');el.className='tile nt';el.innerHTML=svg(type);
  const t={t:type,el};board.appendChild(el);
- place(t,fromRow??r,c);el.offsetWidth;el.classList.remove('nt');
- if(fromRow!=null)place(t,r,c);else{t.r=r;t.c=c}
+ place(t,fromRow,c);el.offsetWidth;el.classList.remove('nt');place(t,r,c);
  return t;
 }
 const rnd=()=>Math.floor(Math.random()*K);
-const tt=(r,c)=>grid[r]?.[c]?.t;
+const tt=(r,c)=>{const t=grid[r]?.[c];return t?t.t:NaN};
 function lineAt(r,c){const v=tt(r,c);let h=1,i=c-1;while(tt(r,i)===v){h++;i--}i=c+1;while(tt(r,i)===v){h++;i++}
  let w=1;i=r-1;while(tt(i,c)===v){w++;i--}i=r+1;while(tt(i,c)===v){w++;i++}return h>=3||w>=3}
 function swapT(a,b){const x=a.t;a.t=b.t;b.t=x}
 function findMove(){
  for(let r=0;r<N;r++)for(let c=0;c<N;c++)for(const[dr,dc]of[[0,1],[1,0]]){
-  const r2=r+dr,c2=c+dc;if(r2>=N||c2>=N)continue;const a=grid[r][c],b=grid[r2][c2];
-  swapT(a,b);const ok=lineAt(r,c)||lineAt(r2,c2);swapT(a,b);if(ok)return[a,b]}
+  const r2=r+dr,c2=c+dc;if(!ok(r,c)||!ok(r2,c2))continue;const a=grid[r][c],b=grid[r2][c2];
+  swapT(a,b);const y=lineAt(r,c)||lineAt(r2,c2);swapT(a,b);if(y)return[a,b]}
  return null}
 function findMatches(){const m=new Set();
- for(let r=0;r<N;r++){let run=1;for(let c=1;c<=N;c++){if(c<N&&tt(r,c)===tt(r,c-1))run++;else{if(run>=3)for(let k=c-run;k<c;k++)m.add(grid[r][k]);run=1}}}
- for(let c=0;c<N;c++){let run=1;for(let r=1;r<=N;r++){if(r<N&&tt(r,c)===tt(r-1,c))run++;else{if(run>=3)for(let k=r-run;k<r;k++)m.add(grid[k][c]);run=1}}}
+ for(let r=0;r<N;r++){let run=1;for(let c=1;c<=N;c++){if(c<N&&ok(r,c)&&tt(r,c)===tt(r,c-1))run++;else{if(run>=3)for(let k=c-run;k<c;k++)m.add(grid[r][k]);run=1}}}
+ for(let c=0;c<N;c++){let run=1;for(let r=1;r<=N;r++){if(r<N&&ok(r,c)&&tt(r,c)===tt(r-1,c))run++;else{if(run>=3)for(let k=r-run;k<r;k++)m.add(grid[k][c]);run=1}}}
  return m}
 function fillTypes(){
- do{for(let r=0;r<N;r++)for(let c=0;c<N;c++){let v;do{v=rnd()}while((c>1&&tt(r,c-1)===v&&tt(r,c-2)===v)||(r>1&&tt(r-1,c)===v&&tt(r-2,c)===v));grid[r][c].t=v}}
- while(!findMove())}
+ let n=0;
+ do{for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!ok(r,c))continue;let v,g=0;
+  do{v=rnd()}while(g++<30&&((tt(r,c-1)===v&&tt(r,c-2)===v)||(tt(r-1,c)===v&&tt(r-2,c)===v)));grid[r][c].t=v}}
+ while((!findMove()||findMatches().size)&&n++<200)}
 
-function newLevel(){
- const k=cfg(level);K=k.K;target=k.target;moves=k.moves;score=0;sel=null;
+function drawCells(){
+ $('cells').innerHTML=mask.flatMap((row,r)=>row.map((v,c)=>v?`<div class="c${(r+c)%2?' d':''}"></div>`:'<div></div>')).join('');
+}
+async function newLevel(){
+ const k=cfg(level),mp=MAPS[(level-1)%MAPS.length];
+ K=k.K;target=k.target;moves=MOVES;score=0;sel=null;
+ best=+store('pt_best_'+level)||0;
+ mask=mp[1].map(s=>[...s].map(ch=>ch==='#'));
  board.querySelectorAll('.tile,.float').forEach(e=>e.remove());
- grid=[...Array(N)].map(()=>Array(N).fill(null));
- for(let r=0;r<N;r++)for(let c=0;c<N;c++)grid[r][c]={t:0};
+ drawCells();$('mapn').textContent='Карта: '+mp[0];
+ grid=mask.map(row=>row.map(v=>v?{t:0}:null));
  fillTypes();
- for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=grid[r][c].t;grid[r][c]=mk(t,r,c,r-N)}
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(ok(r,c))grid[r][c]=mk(grid[r][c].t,r,c,r-N);
  ui();arm();
 }
-function ui(){$('lv').textContent='Деңгээл '+level;$('score').textContent=score;$('target').textContent=target;$('moves').textContent=moves;
- $('prog').style.width=Math.min(100,score/target*100)+'%'}
+function ui(){
+ $('lv').textContent='Деңгээл '+level;$('score').textContent=score;$('target').textContent=target;$('moves').textContent=moves;
+ $('best').textContent=Math.max(best,score);
+ $('prog').style.width=Math.min(100,score/(target*3)*100)+'%';
+ const st=stars();board.parentNode.parentNode.querySelectorAll('.bar s').forEach((e,i)=>e.classList.toggle('on',i<st));
+}
+const stars=()=>score>=target*3?3:score>=target*2?2:score>=target?1:0;
 
 function floatTxt(txt,t){const f=document.createElement('div');f.className='float';f.textContent=txt;
  f.style.left=(t.c*12.5+3)+'%';f.style.top=(t.r*12.5)+'%';board.appendChild(f);setTimeout(()=>f.remove(),800)}
@@ -154,40 +179,48 @@ async function resolve(){
  let combo=1,m;
  while((m=findMatches()).size){
   const pts=m.size*10*combo+(m.size>=5?50:m.size>=4?20:0);score+=pts;
-  const first=[...m][Math.floor(m.size/2)];floatTxt('+'+pts,first);
+  const mid=[...m][Math.floor(m.size/2)];floatTxt('+'+pts,mid);
   m.forEach(t=>t.el.classList.add('pop'));ui();
   await sleep(200);
   m.forEach(t=>{t.el.remove();grid[t.r][t.c]=null});
   for(let c=0;c<N;c++){
-   let w=N-1;for(let r=N-1;r>=0;r--){const t=grid[r][c];if(t){if(r!==w){grid[w][c]=t;grid[r][c]=null;place(t,w,c)}w--}}
-   const miss=w+1;for(let r=w;r>=0;r--)grid[r][c]=mk(rnd(),r,c,r-miss);
+   const rows=[];for(let r=0;r<N;r++)if(ok(r,c))rows.push(r);
+   let w=rows.length-1;
+   for(let i=rows.length-1;i>=0;i--){const t=grid[rows[i]][c];if(t){if(i!==w){grid[rows[w]][c]=t;grid[rows[i]][c]=null;place(t,rows[w],c)}w--}}
+   for(let i=w;i>=0;i--)grid[rows[i]][c]=mk(rnd(),rows[i],c,-1-(w-i));
   }
   await sleep(260);combo++;
  }
  if(!findMove())await shuffle();
 }
 async function shuffle(){
- board.querySelectorAll('.tile').forEach(e=>e.style.opacity='.2');await sleep(200);
+ board.classList.add('fade');await sleep(200);
  fillTypes();
- for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=grid[r][c];t.el.innerHTML=svg(t.t);t.el.style.opacity=''}
- await sleep(200);
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(ok(r,c)){const t=grid[r][c];t.el.innerHTML=svg(t.t)}
+ board.classList.remove('fade');await sleep(200);
 }
 
 async function trySwap(a,b){
  if(busy||moves<=0)return;busy=true;clearSel();unhint();
  const{r:ar,c:ac}=a,{r:br,c:bc}=b;
  grid[ar][ac]=b;grid[br][bc]=a;place(a,br,bc);place(b,ar,ac);await sleep(200);
- if(findMatches().size){moves--;ui();await resolve();ui();busy=false;check()}
+ if(findMatches().size){moves--;ui();await resolve();ui();busy=false;if(moves<=0)finish()}
  else{grid[ar][ac]=a;grid[br][bc]=b;place(a,ar,ac);place(b,br,bc);await sleep(200);busy=false}
  arm();
 }
-function check(){
- if(score>=target){const st=moves>=7?3:moves>=3?2:1;
-  modal(`<div class="stars">${[1,2,3].map(i=>i<=st?'★':'<span class="off">★</span>').join('')}</div><h2>Азаматсыз!</h2><p>${level}-деңгээл өттү. Упай: ${score}</p><div class="row"><button class="btn" id="nx">Кийинки деңгээл</button></div>`);
-  level++;save();$('nx').onclick=()=>{closeM();newLevel()}}
- else if(moves<=0){
-  modal(`<h2>Жүрүш бүттү</h2><p>Максатка ${target-score} упай жетпей калды. Кам санабаңыз, бекер 5 жүрүш кошуп берем!</p><div class="row"><button class="btn" id="plus">+5 жүрүш (бекер)</button><button class="btn ghost" id="again">Башынан баштоо</button></div>`);
-  $('plus').onclick=()=>{moves+=5;ui();closeM();arm()};$('again').onclick=()=>{closeM();newLevel()}}
+function finish(){
+ clearTimeout(idle);
+ const st=stars(),rec=score>best;
+ if(rec){best=score;store('pt_best_'+level,score)}
+ const starH=`<div class="stars">${[1,2,3].map(i=>i<=st?'★':'<span class="off">★</span>').join('')}</div>`;
+ if(st>0){
+  const done=level;level++;store('pt_level',level);
+  modal(`${starH}<h2>${st===3?'Укмуш!':st===2?'Азаматсыз!':'Өттүңүз!'}</h2><p>${done}-деңгээл: <b>${score}</b> упай${rec?' — жаңы рекорд!':''}</p><div class="row"><button class="btn" id="nx">Кийинки деңгээл</button><button class="btn ghost" id="rp">Дагы ойноп, упай көбөйтүү</button></div>`);
+  $('nx').onclick=()=>{closeM();newLevel()};$('rp').onclick=()=>{level=done;closeM();newLevel()};
+ }else{
+  modal(`${starH}<h2>Аз калды!</h2><p>${score} упай топтодуңуз, өтүү үчүн ${target} керек. Дагы бир жолу аракет кылыңыз!</p><div class="row"><button class="btn" id="again">Кайра ойноо</button></div>`);
+  $('again').onclick=()=>{closeM();newLevel()};
+ }
 }
 function modal(h){$('card').innerHTML=h;$('modal').classList.add('on')}
 function closeM(){$('modal').classList.remove('on')}
@@ -195,17 +228,17 @@ function closeM(){$('modal').classList.remove('on')}
 function clearSel(){if(sel){sel.el.classList.remove('sel');sel=null}}
 function unhint(){board.querySelectorAll('.hint').forEach(e=>e.classList.remove('hint'))}
 function hint(){unhint();const mv=findMove();if(mv)mv.forEach(t=>t.el.classList.add('hint'))}
-function arm(){clearTimeout(idle);idle=setTimeout(()=>{if(!busy)hint()},6000)}
+function arm(){clearTimeout(idle);if(moves>0)idle=setTimeout(()=>{if(!busy)hint()},6000)}
 
 let start=null;
 function cellAt(e){const b=board.getBoundingClientRect();const c=Math.floor((e.clientX-b.left)/b.width*N),r=Math.floor((e.clientY-b.top)/b.height*N);
- return r>=0&&r<N&&c>=0&&c<N?grid[r][c]:null}
+ return ok(r,c)?grid[r][c]:null}
 board.addEventListener('pointerdown',e=>{if(busy)return;const t=cellAt(e);if(!t)return;start={x:e.clientX,y:e.clientY,t,moved:false};arm()});
 board.addEventListener('pointermove',e=>{if(!start||start.moved||busy)return;
  const dx=e.clientX-start.x,dy=e.clientY-start.y,lim=board.clientWidth/N*.35;
  if(Math.abs(dx)<lim&&Math.abs(dy)<lim)return;start.moved=true;
  const a=start.t;let r=a.r,c=a.c;if(Math.abs(dx)>Math.abs(dy))c+=Math.sign(dx);else r+=Math.sign(dy);
- if(r>=0&&r<N&&c>=0&&c<N)trySwap(a,grid[r][c])});
+ if(ok(r,c))trySwap(a,grid[r][c])});
 addEventListener('pointerup',()=>{if(!start)return;const s=start;start=null;if(s.moved||busy)return;
  const t=s.t;if(!sel){sel=t;t.el.classList.add('sel')}
  else if(sel===t)clearSel();
@@ -216,7 +249,9 @@ $('mixB').onclick=async()=>{if(busy)return;busy=true;clearSel();await shuffle();
 $('restB').onclick=()=>{if(!busy)newLevel()};
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
-load();newLevel();
+level=+store('pt_level')||1;
+const q=+new URLSearchParams(location.search).get('lv');if(q>0)level=q;
+newLevel();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
