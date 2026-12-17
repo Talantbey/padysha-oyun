@@ -107,7 +107,7 @@ let grid=[],busy=false,sel=null,level=1,score=0,moves=0,target=0,K=4,idle=null;
 
 function load(){try{level=+localStorage.getItem('pt_level')||1}catch(e){}}
 function save(){try{localStorage.setItem('pt_level',level)}catch(e){}}
-function cfg(l){return{K:l<=5?4:l<=20?5:6,target:300+l*120,moves:22}}
+function cfg(l){return{K:l<=5?4:l<=20?5:6,target:300+l*80,moves:15}}
 
 function place(t,r,c){t.r=r;t.c=c;t.el.style.transform=`translate(${c*100}%,${r*100}%)`}
 function mk(type,r,c,fromRow){
@@ -182,7 +182,7 @@ async function trySwap(a,b){
  arm();
 }
 function check(){
- if(score>=target){const st=moves>=10?3:moves>=5?2:1;
+ if(score>=target){const st=moves>=7?3:moves>=3?2:1;
   modal(`<div class="stars">${[1,2,3].map(i=>i<=st?'★':'<span class="off">★</span>').join('')}</div><h2>Азаматсыз!</h2><p>${level}-деңгээл өттү. Упай: ${score}</p><div class="row"><button class="btn" id="nx">Кийинки деңгээл</button></div>`);
   level++;save();$('nx').onclick=()=>{closeM();newLevel()}}
  else if(moves<=0){
